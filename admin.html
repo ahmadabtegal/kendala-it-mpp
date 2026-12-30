@@ -57,7 +57,7 @@ async function saveTicket(id,i){
   const action=document.getElementById('note-'+i).value.trim();
   button.disabled=true;button.textContent='Menyimpan...';state.className='save-state';state.textContent='Mengirim perubahan...';
   try{
-    const result=await API.post({action:'updateTicket',token,ticket:id,status,action,assignee:''});
+    const result=await API.post({action:'updateTicket',token,ticket:id,status,note:action,assignee:''});
     if(!result.ok) throw Error(result.error||'Perubahan gagal disimpan');
     state.className='save-state ok';state.textContent='Tersimpan ✓';
     showNotice(notice,'Tiket '+id+' berhasil diperbarui.','success');

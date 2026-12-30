@@ -15,11 +15,15 @@
 const notice=document.getElementById('notice'), tenant=document.getElementById('tenant'), category=document.getElementById('category');
 const tenantSearch=document.getElementById('tenantSearch'), tenantOptions=document.getElementById('tenantOptions');
 let tenantData=[]; let activeTenantIndex=-1;
+// Nama tenant ditampilkan tanpa embel-embel lokasi lantai; ID tenant tetap asli.
+function tenantDisplayName(name){
+  return String(name||'').replace(/\s*[—–-]\s*lantai\s*[^—–-]*$/i,'').trim();
+}
 function renderTenantOptions(query=''){
   const q=query.trim().toLocaleLowerCase('id');
-  const filtered=tenantData.filter(t=>t.name.toLocaleLowerCase('id').includes(q));
+  const filtered=tenantData.filter(t=>tenantDisplayName(t.name).toLocaleLowerCase('id').includes(q));
   activeTenantIndex=-1;
-  tenantOptions.innerHTML=filtered.length?filtered.map((t,i)=>`<button type="button" class="tenant-option" role="option" data-id="${esc(t.id)}" data-name="${esc(t.name)}" aria-selected="false">${esc(t.name)}</button>`).join(''):'<div class="tenant-empty">Instansi tidak ditemukan</div>';
+  tenantOptions.innerHTML=filtered.length?filtered.map((t,i)=>{const display=tenantDisplayName(t.name);return `<button type="button" class="tenant-option" role="option" data-id="${esc(t.id)}" data-name="${esc(display)}" aria-selected="false">${esc(display)}</button>`;}).join(''):'<div class="tenant-empty">Instansi tidak ditemukan</div>';
   tenantOptions.hidden=false; tenantSearch.setAttribute('aria-expanded','true');
 }
 function closeTenantOptions(){tenantOptions.hidden=true;tenantSearch.setAttribute('aria-expanded','false');activeTenantIndex=-1;}

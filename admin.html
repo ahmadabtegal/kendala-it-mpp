@@ -12,7 +12,7 @@
 <div id="notice" class="notice"></div>
 <div class="stats" id="stats"></div>
 <div class="section-head"><div><h2>Daftar Laporan</h2><p>Ubah status dan isi catatan penanganan langsung pada baris tiket.</p></div><select id="filter" style="max-width:210px"><option value="">Semua Status</option><option value="MENUNGGU">Menunggu</option><option value="DIPROSES">Diproses</option><option value="MENUNGGU_KONFIRMASI">Menunggu Konfirmasi</option><option value="SELESAI">Selesai</option><option value="TIDAK_DAPAT_DITANGANI">Tidak Dapat Ditangani</option></select></div>
-<div class="table-wrap"><table style="min-width:1050px"><thead><tr><th>Tiket / Waktu</th><th>Tenant / Pelapor</th><th>Kategori / Lokasi</th><th>Deskripsi</th><th>Status penanganan</th><th>Catatan tindakan</th><th>Simpan</th></tr></thead><tbody id="rows"><tr><td colspan="7">Memuat...</td></tr></tbody></table></div>
+<div class="table-wrap"><table style="min-width:1180px"><thead><tr><th>Tiket / Waktu</th><th>Tenant / Pelapor</th><th>Kategori / Lokasi</th><th>Deskripsi</th><th>Foto / Lampiran</th><th>Status penanganan</th><th>Catatan tindakan</th><th>Simpan</th></tr></thead><tbody id="rows"><tr><td colspan="8">Memuat...</td></tr></tbody></table></div>
 </main><footer class="footer">IT Helpdesk · MPP Kota Tegal</footer>
 <script>
 const token=sessionStorage.getItem('it_helpdesk_token');
@@ -20,10 +20,16 @@ if(!token) location.href='login.html';
 const notice=document.getElementById('notice');
 const statuses=['MENUNGGU','DIPROSES','MENUNGGU_KONFIRMASI','SELESAI','TIDAK_DAPAT_DITANGANI'];
 function statusOptions(current){return statuses.map(s=>`<option value="${s}" ${s===current?'selected':''}>${esc(statusLabel(s))}</option>`).join('');}
+function photoLink(value){
+  const url=String(value||'').trim();
+  if(!url) return '<span class="muted">Tidak ada foto</span>';
+  if(!/^https:\/\/(drive\.google\.com|docs\.google\.com)\//i.test(url)) return '<span class="muted">Link tidak valid</span>';
+  return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Lihat foto ↗</a>`;
+}
 function clearNotice(){notice.textContent='';notice.className='notice';}
 async function load(){
   clearNotice();
-  document.getElementById('rows').innerHTML='<tr><td colspan="7">Memuat laporan...</td></tr>';
+  document.getElementById('rows').innerHTML='<tr><td colspan="8">Memuat laporan...</td></tr>';
   try{
     const filter=document.getElementById('filter').value;
     const [s,l]=await Promise.all([
@@ -41,13 +47,14 @@ async function load(){
         <td>${esc(t.tenant)}<br><span class="muted">${esc(t.reporter)} · ${esc(t.phone)}</span></td>
         <td>${esc(t.category)}<br><span class="muted">${esc(t.location)}</span></td>
         <td style="min-width:190px;max-width:260px;white-space:normal">${esc(t.description)}</td>
+        <td>${photoLink(t.photoUrl)}</td>
         <td><select class="status-select" id="status-${i}">${statusOptions(t.status)}</select></td>
         <td><textarea class="ticket-note" id="note-${i}" placeholder="Tulis tindakan / catatan penanganan...">${esc(t.action||'')}</textarea><span class="save-state" id="state-${i}"></span></td>
         <td><button type="button" class="btn tiny save-ticket" data-ticket="${esc(t.id)}" data-index="${i}">Simpan</button></td>
-      </tr>`).join(''):'<tr><td colspan="7">Belum ada laporan.</td></tr>';
+      </tr>`).join(''):'<tr><td colspan="8">Belum ada laporan.</td></tr>';
   }catch(e){
     showNotice(notice,e.message,'error');
-    document.getElementById('rows').innerHTML='<tr><td colspan="7">Data gagal dimuat. Tekan Perbarui untuk mencoba lagi.</td></tr>';
+    document.getElementById('rows').innerHTML='<tr><td colspan="8">Data gagal dimuat. Tekan Perbarui untuk mencoba lagi.</td></tr>';
     if(/Sesi login|kedaluwarsa|tidak valid/i.test(e.message)) location.href='login.html';
   }
 }

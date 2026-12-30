@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard Admin - IT Helpdesk</title><link rel="stylesheet" href="assets/css/style.css"><script src="config.js"></script><script src="assets/js/api.js"></script>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><title>Dashboard Admin - IT Helpdesk</title><link rel="stylesheet" href="assets/css/style.css"><script src="config.js"></script><script src="assets/js/api.js"></script>
 <style>
 .ticket-note{min-width:210px;min-height:68px;padding:9px;font-size:12px}
 .status-select{min-width:175px;padding:9px;font-size:12px}
@@ -43,7 +43,7 @@ async function load(){
         <td style="min-width:190px;max-width:260px;white-space:normal">${esc(t.description)}</td>
         <td><select class="status-select" id="status-${i}">${statusOptions(t.status)}</select></td>
         <td><textarea class="ticket-note" id="note-${i}" placeholder="Tulis tindakan / catatan penanganan...">${esc(t.action||'')}</textarea><span class="save-state" id="state-${i}"></span></td>
-        <td><button class="btn tiny" id="save-${i}" onclick="saveTicket(${JSON.stringify(t.id)},${i})">Simpan</button></td>
+        <td><button type="button" class="btn tiny save-ticket" data-ticket="${esc(t.id)}" data-index="${i}">Simpan</button></td>
       </tr>`).join(''):'<tr><td colspan="7">Belum ada laporan.</td></tr>';
   }catch(e){
     showNotice(notice,e.message,'error');
@@ -51,22 +51,54 @@ async function load(){
     if(/Sesi login|kedaluwarsa|tidak valid/i.test(e.message)) location.href='login.html';
   }
 }
-async function saveTicket(id,i){
-  const button=document.getElementById('save-'+i), state=document.getElementById('state-'+i);
-  const status=document.getElementById('status-'+i).value;
-  const action=document.getElementById('note-'+i).value.trim();
-  button.disabled=true;button.textContent='Menyimpan...';state.className='save-state';state.textContent='Mengirim perubahan...';
+async function saveTicket(id,i,button){
+  const state=document.getElementById('state-'+i);
+  const statusEl=document.getElementById('status-'+i);
+  const noteEl=document.getElementById('note-'+i);
+  if(!statusEl || !noteEl || !button){
+    showNotice(notice,'Kontrol tiket tidak ditemukan. Muat ulang halaman.','error');
+    return;
+  }
+  const status=statusEl.value;
+  const note=noteEl.value.trim();
+  button.disabled=true;
+  button.textContent='Menyimpan...';
+  state.className='save-state';
+  state.textContent='Mengirim perubahan ke server...';
+  showNotice(notice,'Menyimpan tiket '+id+'...','info');
   try{
-    const result=await API.post({action:'updateTicket',token,ticket:id,status,note:action,assignee:''});
-    if(!result.ok) throw Error(result.error||'Perubahan gagal disimpan');
-    state.className='save-state ok';state.textContent='Tersimpan ✓';
+    const result=await API.post({
+      action:'updateTicket',
+      token:token,
+      ticket:id,
+      status:status,
+      note:note,
+      assignee:''
+    });
+    if(!result || result.ok!==true){
+      throw new Error((result && result.error) || 'Backend tidak mengonfirmasi penyimpanan.');
+    }
+    state.className='save-state ok';
+    state.textContent='Tersimpan ✓';
     showNotice(notice,'Tiket '+id+' berhasil diperbarui.','success');
     await load();
   }catch(e){
-    state.className='save-state err';state.textContent=e.message;
-    showNotice(notice,e.message,'error');
-  }finally{button.disabled=false;button.textContent='Simpan';}
+    state.className='save-state err';
+    state.textContent='Gagal: '+e.message;
+    showNotice(notice,'Gagal menyimpan tiket '+id+': '+e.message,'error');
+  }finally{
+    button.disabled=false;
+    button.textContent='Simpan';
+  }
 }
+document.getElementById('rows').addEventListener('click',function(event){
+  const button=event.target.closest('.save-ticket');
+  if(!button) return;
+  event.preventDefault();
+  const id=button.dataset.ticket;
+  const index=Number(button.dataset.index);
+  saveTicket(id,index,button);
+});
 document.getElementById('refresh').onclick=load;
 document.getElementById('filter').onchange=load;
 document.getElementById('logout').onclick=async e=>{e.preventDefault();try{await API.post({action:'logout',token});}catch(_){}sessionStorage.clear();location.href='login.html';};
